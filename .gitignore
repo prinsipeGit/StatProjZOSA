@@ -1,0 +1,9 @@
+.claude/settings.local.json
+.DS_Store
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.Rhistory
+.RData
+.Rproj.user/
+.env
