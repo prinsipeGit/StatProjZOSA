@@ -1,8 +1,7 @@
 # Notebook Format (all members, all tests)
 
-One test = one notebook (or one Excel sheet). Everyone uses the same 11 sections, in the
-same order, with the same headings. The order matches the test sheets in `analysis.xlsx`, so
-checking your numbers against it is a straight line-by-line comparison.
+One test = one notebook (or one Excel sheet). Everyone uses the same 10 sections, in the
+same order, with the same headings, so any member can read and review any test.
 
 Works for either tool:
 - **R Notebook:** copy `notebook/TEMPLATE.Rmd` and fill it in.
@@ -15,8 +14,8 @@ Works for either tool:
 
 | Tool | Name | Example |
 |---|---|---|
-| R | `notebook/T#_short_name.Rmd` | `notebook/T6_anova_tukey.Rmd` |
-| Excel | sheet `T#_ShortName` in `group_analysis.xlsx` | `T6_ANOVA_Tukey` |
+| R | `notebook/T#_ShortName.Rmd` | `notebook/T1_OneProportion.Rmd` |
+| Excel | sheet `T#_ShortName` in `group_analysis.xlsx` | `T1_OneProportion` |
 
 Charts are saved to `notebook/figures/T#_chart.png`.
 
@@ -37,7 +36,7 @@ Charts are saved to `notebook/figures/T#_chart.png`.
 
 ---
 
-## The 11 sections
+## The 10 sections
 
 ### 0. Header
 Test number and name, question in one line, owner, date last edited.
@@ -46,7 +45,7 @@ Test number and name, question in one line, owner, date last edited.
 The research question in plain words, and why it matters (one or two sentences).
 
 ### 2. Data
-- Source file and which rows/columns are used (the filter, e.g. "Mar–May 2024, station = NAIA")
+- Source file and which rows/columns are used (the filter, e.g. "2024 only, station = Manila")
 - Sample size(s)
 - Short descriptive summary: n, mean/proportion, SD, min, max
 
@@ -82,22 +81,10 @@ Formula, lower, upper, and one sentence on what it means.
 One chart that shows the result (bar of proportions, boxplot of groups, scatter + fit line).
 Title, axis labels with units, data source in caption.
 
-### 9. Check vs `analysis.xlsx`
-| Quantity | Ours | Workbook | Match? |
-|---|---|---|---|
-| n | | | |
-| statistic | | | |
-| p-value | | | |
-| CI lower / upper | | | |
-| Decision | | | |
-
-"Match" = same to the displayed decimals. If something doesn't match, write down why
-(different filter, pooled vs Welch, rounding) before changing anything.
-
-### 10. Conclusion
+### 9. Conclusion
 Template: *"[Reject / Fail to reject] H0 ([stat] = …, p = …). [What the numbers show, with
 units and the CI]. Therefore, [answer to the question in plain words]."*
 
-### 11. Recommendation
-Who should do what, based on this result (DepEd, DOLE, LGUs, DOE, PAGASA, households).
+### 10. Recommendation
+Who should do what, based on this result (e.g. DENR, DA, DOE, PAGASA, LGUs, households).
 Two to four sentences, tied to the actual finding.

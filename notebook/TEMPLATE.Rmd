@@ -122,5 +122,5 @@ dev.off()
 
 ## 10. Recommendation
 
-<Who should do what (DepEd, DOLE, LGUs, DOE, PAGASA, households), tied to this result.
+<Who should do what (e.g. DENR, DA, DOE, PAGASA, LGUs, households), tied to this result.
 2–4 sentences.>
