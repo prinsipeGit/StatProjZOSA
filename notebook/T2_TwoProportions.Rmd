@@ -1,0 +1,188 @@
+---
+title: "Test 2: Two-Proportion z-Test"
+subtitle: "Are more of the storms entering the PAR becoming super typhoons than before?"
+author: "Prince Rivera"
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
+output: html_notebook
+---
+
+```{r setup, include=FALSE}
+# Shared settings: do not change per test
+knitr::opts_knit$set(root.dir = normalizePath(".."))   # paths are relative to project root
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+alpha <- 0.05
+conf  <- 1 - alpha
+
+# Display helpers (round for display only)
+f_stat <- function(x) formatC(x, format = "f", digits = 4)
+f_num  <- function(x, unit = "") paste0(formatC(x, format = "f", digits = 2), unit)
+f_pct  <- function(x) paste0(formatC(100 * x, format = "f", digits = 1), "%")
+f_p    <- function(p) ifelse(p < 0.0001, "< 0.0001", formatC(p, format = "f", digits = 4))
+f_pp   <- function(d) paste(formatC(100 * d, format = "f", digits = 1), "pp")   # percentage points
+decide <- function(reject) ifelse(reject, "Reject H0", "Fail to reject H0")
+
+```
+
+## 1. Problem
+
+Warmer oceans give tropical cyclones more energy, and climate scientists expect a larger share of
+storms to reach the most intense categories as the climate warms. Super typhoons (10-minute
+sustained winds of at least 185 km/h, PAGASA's category since 2015) cause most of the deaths and
+damage in the Philippines, as Haiyan (Yolanda, 2013) and Rai (Odette, 2021) showed.
+**Question:** Is the proportion of tropical cyclones in the Philippine Area of Responsibility (PAR)
+that reach super typhoon strength higher in 2012–2024 than in 2000–2011?
+
+## 2. Data
+
+**Source:** `data/clean/T2_par_cyclones_2000_2024.csv`, made by `scripts/prep_T2_typhoons.R` from
+NOAA IBTrACS v04r01 (Western Pacific). Intensity is the JMA 10-minute sustained wind, the same
+averaging PAGASA uses.
+**Filter:** one row per storm, 2000–2024 seasons. A storm is counted if it reached tropical storm
+strength (≥ 63 km/h) while inside the PAR. It is a super typhoon if its peak wind **inside the PAR**
+was ≥ 185 km/h (100 kt).
+
+```{r data}
+raw <- read.csv("data/clean/T2_par_cyclones_2000_2024.csv")
+
+# Apply the filter here (never edit the CSV by hand)
+dat <- subset(raw, season >= 2000 & season <= 2024 & max_wind_par_kt >= 34)
+
+recent  <- subset(dat, period == "2012-2024")   # group 1
+earlier <- subset(dat, period == "2000-2011")   # group 2
+
+n1 <- nrow(recent);  x1 <- sum(recent$super_typhoon);  p1 <- x1 / n1
+n2 <- nrow(earlier); x2 <- sum(earlier$super_typhoon); p2 <- x2 / n2
+
+table(dat$period, ifelse(dat$super_typhoon == 1, "Super typhoon", "Other"))
+tapply(dat$max_wind_par_kmh, dat$period, summary)
+```
+
+| Group | Seasons | n (storms) | x (super typhoons) | p̂ | Storms per year |
+|---|---|---|---|---|---|
+| 1 | 2012–2024 | `r n1` | `r x1` | `r f_pct(p1)` | `r f_num(n1 / 13)` |
+| 2 | 2000–2011 | `r n2` | `r x2` | `r f_pct(p2)` | `r f_num(n2 / 12)` |
+
+## 3. Hypotheses
+
+- **H0:** p₁ − p₂ = 0  —  the share of PAR storms that become super typhoons is the same in 2012–2024 as in 2000–2011
+- **Ha:** p₁ − p₂ > 0  —  the share is higher in 2012–2024
+- **Tail:** right-tailed (set before looking at the data, because the climate question is whether storms are getting *stronger*)
+- **α** = `r alpha`
+
+## 4. Assumptions & conditions
+
+```{r assumptions}
+counts <- c(x1 = x1, n1_minus_x1 = n1 - x1, x2 = x2, n2_minus_x2 = n2 - x2)
+counts
+all(counts >= 5)
+```
+
+- **Success/failure condition:** all four counts (`r x1`, `r n1 - x1`, `r x2`, `r n2 - x2`) are ≥ 5 → **OK**, so the normal approximation can be used.
+- **Independent samples:** the two periods do not overlap, and each storm is in only one group → **OK**.
+- **Independence within groups:** each storm is a separate system. Storms in the same season share
+  ocean conditions (for example El Niño years), so this holds only approximately; noted as a limitation.
+
+## 5. Test statistic
+
+$$ \bar p = \frac{x_1 + x_2}{n_1 + n_2} \qquad SE_0 = \sqrt{\bar p(1-\bar p)\left(\frac{1}{n_1} + \frac{1}{n_2}\right)} \qquad z = \frac{\hat p_1 - \hat p_2}{SE_0} $$
+
+```{r statistic}
+p_pool <- (x1 + x2) / (n1 + n2)                               # pooled proportion under H0
+se     <- sqrt(p_pool * (1 - p_pool) * (1 / n1 + 1 / n2))      # standard error under H0
+stat   <- (p1 - p2) / se                                       # z
+c(p1 = p1, p2 = p2, diff = p1 - p2, p_pool = p_pool, se = se, z = stat)
+```
+
+## 6. Decision
+
+Rule: reject H0 if z > z<sub>α</sub> (equivalently, p-value < α).
+
+```{r decision}
+crit   <- qnorm(1 - alpha)       # right-tailed critical value
+pval   <- 1 - pnorm(stat)        # right-tailed p-value
+reject <- pval < alpha
+decide(reject)
+
+# For transparency: the two-tailed p-value (if we had only asked "is there a difference?")
+pval_two <- 2 * (1 - pnorm(abs(stat)))
+pval_two
+
+# Cross-check with R's built-in function (no continuity correction, so X-squared = z^2)
+check <- prop.test(c(x1, x2), c(n1, n2), alternative = "greater", correct = FALSE)
+check
+c(z_squared = stat^2, X_squared = unname(check$statistic))
+```
+
+| Statistic | Critical value | p-value | Decision |
+|---|---|---|---|
+| z = `r f_stat(stat)` | `r f_stat(crit)` | `r f_p(pval)` | **`r decide(reject)`** |
+
+## 7. Confidence interval
+
+The CI uses the unpooled standard error, since it is not assuming H0 is true.
+
+$$ (\hat p_1 - \hat p_2) \pm z_{\alpha/2}\sqrt{\frac{\hat p_1(1-\hat p_1)}{n_1} + \frac{\hat p_2(1-\hat p_2)}{n_2}} $$
+
+```{r ci}
+z_ci  <- qnorm(1 - alpha / 2)
+se_ci <- sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2)
+lower <- (p1 - p2) - z_ci * se_ci
+upper <- (p1 - p2) + z_ci * se_ci
+c(diff = p1 - p2, lower = lower, upper = upper)
+```
+
+95% CI for p₁ − p₂: (`r f_pp(lower)`, `r f_pp(upper)`). The interval just includes 0, so the size
+of the increase is uncertain: it could be close to zero or as large as `r f_pp(upper)`.
+This does not contradict the decision in section 6: the test is one-tailed, while this CI is
+two-sided. The one-sided 95% lower bound from `prop.test` is `r f_pp(check$conf.int[1])`, which is above 0.
+
+## 8. Chart
+
+```{r chart, fig.width=8, fig.height=4.5}
+dir.create("notebook/figures", showWarnings = FALSE, recursive = TRUE)
+yearly <- aggregate(super_typhoon ~ season, data = dat, FUN = function(v) c(st = sum(v), n = length(v)))
+yearly <- data.frame(season = yearly$season, st = yearly$super_typhoon[, "st"], n = yearly$super_typhoon[, "n"])
+
+draw_chart <- function() {
+  par(mar = c(5, 4.5, 4, 1))
+  m <- rbind(yearly$st, yearly$n - yearly$st)
+  b <- barplot(m, names.arg = yearly$season, las = 2, col = c("#C0392B", "#D5D8DC"), border = NA,
+               ylab = "Storms in the PAR (tropical storm or stronger)", ylim = c(0, 25),
+               main = "Super typhoons among storms in the PAR, 2000–2024",
+               sub = "Source: NOAA IBTrACS v04r01, JMA 10-min winds. Super typhoon = peak wind in PAR ≥ 185 km/h.",
+               cex.sub = 0.75, cex.names = 0.8)
+  split <- mean(b[yearly$season %in% c(2011, 2012)])
+  abline(v = split, lty = 2)
+  text(mean(b[yearly$season <= 2011]), 24, paste0("2000–2011: ", x2, "/", n2, " = ", f_pct(p2)), cex = 0.85)
+  text(mean(b[yearly$season >= 2012]), 24, paste0("2012–2024: ", x1, "/", n1, " = ", f_pct(p1)), cex = 0.85)
+  legend("topleft", inset = c(0, 0.08), bty = "n", cex = 0.8, fill = c("#C0392B", "#D5D8DC"),
+         border = NA, legend = c("Super typhoon", "Other storms"))
+}
+draw_chart()
+png("notebook/figures/T2_chart.png", width = 1600, height = 900, res = 200)
+draw_chart()
+invisible(dev.off())
+```
+
+## 9. Conclusion
+
+`r decide(reject)` (z = `r f_stat(stat)`, p = `r f_p(pval)`).
+Of the storms that reached at least tropical storm strength inside the PAR, `r f_pct(p1)` became
+super typhoons in 2012–2024 (`r x1` of `r n1`), compared with `r f_pct(p2)` in 2000–2011
+(`r x2` of `r n2`), an increase of `r f_pp(p1 - p2)` (percentage points).
+Therefore, at the 5% level, the share of storms in the PAR that reach super typhoon strength is
+significantly higher in the recent period, while the total number of storms per year did not rise.
+The evidence is moderate rather than overwhelming: the two-sided 95% CI for the increase
+(`r f_pp(lower)` to `r f_pp(upper)`) just includes zero, and a two-tailed test would give
+p = `r f_p(pval_two)`, which would not be significant at α = 0.05.
+
+## 10. Recommendation
+
+Since a larger share of the storms that reach the country are now super typhoons, PAGASA and the
+NDRRMC should plan around super typhoons as a regular event, not a rare one, and keep improving
+impact-based warnings for storm surge and extreme wind. DPWH and DHSUD should review the wind
+design requirements in the National Structural Code of the Philippines and enforce them for
+schools, hospitals and evacuation centers, so these buildings can withstand winds above 185 km/h.
+LGUs in the eastern seaboard (Eastern Visayas, Bicol, Caraga) should update evacuation plans and
+storm-surge maps on that basis. PAGASA should repeat this analysis every few years, since a
+longer record will show whether the increase holds.

@@ -10,7 +10,7 @@ output: html_notebook
 HOW TO USE
 1. Copy this file to notebook/T#_short_name.Rmd (e.g. T1_OneProportion.Rmd).
 2. Replace everything in <angle brackets>. Delete the hint comments when done.
-3. Keep all 11 section headings, in this order, even if a section is short.
+3. Keep all 10 section headings, in this order, even if a section is short.
 See NOTEBOOK_FORMAT.md for the shared rules.
 -->
 
@@ -28,7 +28,6 @@ f_pct  <- function(x) paste0(formatC(100 * x, format = "f", digits = 1), "%")
 f_p    <- function(p) ifelse(p < 0.0001, "< 0.0001", formatC(p, format = "f", digits = 4))
 decide <- function(reject) ifelse(reject, "Reject H0", "Fail to reject H0")
 
-dir.create("notebook/figures", showWarnings = FALSE)
 ```
 
 ## 1. Problem
@@ -109,6 +108,7 @@ upper <- <...>
 ## 8. Chart
 
 ```{r chart, fig.width=7, fig.height=4.5}
+dir.create("notebook/figures", showWarnings = FALSE, recursive = TRUE)
 # <barplot / boxplot / plot + abline>; title, axis labels with units, source in caption
 png("notebook/figures/T#_chart.png", width = 1400, height = 900, res = 200)
 # <same plot code again so it is saved to file>

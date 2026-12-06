@@ -8,8 +8,8 @@ oceans, food, emissions), so together they still tell one story.
 
 | # | Test | Topic | Suggested data | Source | Effort |
 |---|---|---|---|---|---|
-| 1 | One proportion | **Air** | Share of 2024 days in Metro Manila with PM2.5 above the WHO 24-hour guideline (15 µg/m³), compared against a stated target or an earlier year's share | OpenAQ (daily station data), or DENR-EMB air quality reports | Medium |
-| 2 | Two proportions | **Typhoons** | Share of tropical cyclones entering the PAR (Philippine Area of Responsibility) that reached super typhoon strength (≥185 km/h, PAGASA's definition), 2000–2011 vs 2012–2024 | NOAA IBTrACS best-track CSV | Easy |
+| 1 | One proportion | **Air** | ✅ *Done.* Share of 2023–2024 days in Metro Manila with PM2.5 above the WHO 24-hour guideline (15 µg/m³), vs the 1% of days the guideline allows | Open-Meteo Air Quality API (CAMS model, ECMWF); `scripts/prep_T1_pm25.R` | Done |
+| 2 | Two proportions | **Typhoons** | ✅ *Done.* Share of tropical cyclones in the PAR (Philippine Area of Responsibility) that reached super typhoon strength (≥185 km/h, PAGASA's definition), 2000–2011 vs 2012–2024 | NOAA IBTrACS v04r01 (JMA winds); `scripts/prep_T2_typhoons.R` | Done |
 | 3 | One-sample t | **Sea level** | Mean yearly sea-level rise at Manila (South Harbor) compared against the global average of about 3.3 mm/yr (Manila is likely higher because the land is also sinking) | PSMSL tide gauge data | Easy |
 | 4 | Two independent samples + F test | **Rainfall & El Niño** | Monthly rainfall in El Niño months vs La Niña months | NOAA CPC Oceanic Niño Index (ONI) + daily precipitation for PH cities from the Open-Meteo Historical API | Easy |
 | 5 | Paired | **Forests** | Tree cover loss for the same provinces, 2001–2011 vs 2012–2023 (each province is a pair) | Global Forest Watch subnational download | Easy |
@@ -32,7 +32,8 @@ oceans, food, emissions), so together they still tell one story.
 
 ## Notes
 
-- **OpenAQ coverage:** Philippine stations have gaps. Check that a station has at least ~300 days of 2024 data before committing to T1.
+- **Measured PM2.5 is hard to get:** OpenAQ now needs a free account (API key), and the US Embassy Manila feed on AirNow is gone. T1 therefore uses modeled PM2.5 (CAMS); this is stated as a limitation in the notebook.
+- **Data scripts:** each test's download/cleaning lives in `scripts/prep_T#_*.R`, run from the project root.
 - **Fits the member split in `TASKS.md`:**
   - A: air, typhoons, sea level (T1–3)
   - B: rainfall, forests, oceans (T4–6)

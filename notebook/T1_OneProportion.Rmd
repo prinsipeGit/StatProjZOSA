@@ -1,0 +1,174 @@
+---
+title: "Test 1: One-Proportion z-Test"
+subtitle: "Does Metro Manila exceed the WHO 24-hour PM2.5 guideline on more than 1% of days?"
+author: "Prince Rivera"
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
+output: html_notebook
+---
+
+```{r setup, include=FALSE}
+# Shared settings: do not change per test
+knitr::opts_knit$set(root.dir = normalizePath(".."))   # paths are relative to project root
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+alpha <- 0.05
+conf  <- 1 - alpha
+
+# Display helpers (round for display only)
+f_stat <- function(x) formatC(x, format = "f", digits = 4)
+f_num  <- function(x, unit = "") paste0(formatC(x, format = "f", digits = 2), unit)
+f_pct  <- function(x) paste0(formatC(100 * x, format = "f", digits = 1), "%")
+f_p    <- function(p) ifelse(p < 0.0001, "< 0.0001", formatC(p, format = "f", digits = 4))
+decide <- function(reject) ifelse(reject, "Reject H0", "Fail to reject H0")
+
+```
+
+## 1. Problem
+
+Fine particulate matter (PM2.5) is the air pollutant most linked to heart and lung disease.
+The WHO 2021 Air Quality Guidelines set a 24-hour PM2.5 limit of **15 µg/m³**. The guideline
+is met when the limit is exceeded on no more than 3–4 days a year, which is about **1% of days**
+(it is defined as the 99th percentile of daily values).
+**Question:** Is the proportion of days in Metro Manila with daily mean PM2.5 above 15 µg/m³
+greater than the 1% the WHO guideline allows?
+
+## 2. Data
+
+**Source:** `data/clean/T1_manila_pm25_daily_2023_2024.csv`, made by `scripts/prep_T1_pm25.R` from
+the Open-Meteo Air Quality API (CAMS global atmospheric composition model, ECMWF), grid point
+nearest Manila City Hall (14.60° N, 120.98° E). Hourly values are averaged into daily means.
+**Filter:** complete days only (24 hourly values), 1 January 2023 – 31 December 2024.
+
+```{r data}
+raw <- read.csv("data/clean/T1_manila_pm25_daily_2023_2024.csv")
+raw$date <- as.Date(raw$date)
+
+# Apply the filter here (never edit the CSV by hand)
+dat <- subset(raw, hours == 24 & date >= as.Date("2023-01-01") & date <= as.Date("2024-12-31"))
+
+# Descriptive summary
+n     <- nrow(dat)                 # days observed
+x     <- sum(dat$exceeds_who)      # days above 15 ug/m3
+p_hat <- x / n
+c(n = n, x = x, p_hat = round(p_hat, 4))
+summary(dat$pm25_mean)
+sd(dat$pm25_mean)
+```
+
+| n (days) | x (days > 15 µg/m³) | p̂ | Mean PM2.5 | SD | Min | Max |
+|---|---|---|---|---|---|---|
+| `r n` | `r x` | `r f_pct(p_hat)` | `r f_num(mean(dat$pm25_mean), " µg/m³")` | `r f_num(sd(dat$pm25_mean))` | `r f_num(min(dat$pm25_mean))` | `r f_num(max(dat$pm25_mean))` |
+
+## 3. Hypotheses
+
+```{r p0}
+p0 <- 0.01   # WHO guideline: no more than ~1% of days (99th percentile) above 15 ug/m3
+```
+
+- **H0:** p = 0.01  —  Metro Manila exceeds the WHO 24-hour PM2.5 guideline on 1% of days, as the guideline allows
+- **Ha:** p > 0.01  —  Metro Manila exceeds the guideline on more than 1% of days
+- **Tail:** right-tailed
+- **α** = `r alpha`
+
+## 4. Assumptions & conditions
+
+```{r assumptions}
+c(n_p0 = n * p0, n_q0 = n * (1 - p0))
+n * p0 >= 5 & n * (1 - p0) >= 5
+```
+
+- **Success/failure condition:** n·p₀ = `r f_num(n * p0)` ≥ 5 and n·(1 − p₀) = `r f_num(n * (1 - p0))` ≥ 5 → **OK**, so the normal approximation can be used.
+  (This is why two years of data are used: with only 2024, n·p₀ = 3.66 < 5.)
+- **Independence:** days next to each other tend to have similar air (weather systems last a few days), so
+  the days are not fully independent. This is noted as a limitation; the result is far from the cut-off,
+  so it does not change the decision.
+
+## 5. Test statistic
+
+$$ \hat p = \frac{x}{n} \qquad SE_0 = \sqrt{\frac{p_0(1-p_0)}{n}} \qquad z = \frac{\hat p - p_0}{SE_0} $$
+
+```{r statistic}
+se   <- sqrt(p0 * (1 - p0) / n)   # standard error under H0
+stat <- (p_hat - p0) / se         # z
+c(p_hat = p_hat, se = se, z = stat)
+```
+
+## 6. Decision
+
+Rule: reject H0 if z > z<sub>α</sub> (equivalently, p-value < α).
+
+```{r decision}
+crit   <- qnorm(1 - alpha)             # right-tailed critical value
+pval   <- 1 - pnorm(stat)              # right-tailed p-value
+reject <- pval < alpha
+decide(reject)
+
+# Cross-check with R's built-in function (no continuity correction, so X-squared = z^2)
+check <- prop.test(x, n, p = p0, alternative = "greater", correct = FALSE)
+check
+c(z_squared = stat^2, X_squared = unname(check$statistic))
+```
+
+| Statistic | Critical value | p-value | Decision |
+|---|---|---|---|
+| z = `r f_stat(stat)` | `r f_stat(crit)` | `r f_p(pval)` | **`r decide(reject)`** |
+
+## 7. Confidence interval
+
+$$ \hat p \pm z_{\alpha/2}\sqrt{\frac{\hat p(1-\hat p)}{n}} $$
+
+```{r ci}
+z_ci  <- qnorm(1 - alpha / 2)
+se_ci <- sqrt(p_hat * (1 - p_hat) / n)
+lower <- p_hat - z_ci * se_ci
+upper <- p_hat + z_ci * se_ci
+c(lower = lower, upper = upper)
+```
+
+95% CI for p: (`r f_pct(lower)`, `r f_pct(upper)`). We are 95% confident that between
+`r f_pct(lower)` and `r f_pct(upper)` of days in Metro Manila have PM2.5 above the WHO guideline,
+or roughly `r round(lower * 365)` to `r round(upper * 365)` days a year, compared with the 3–4 days the guideline allows.
+
+## 8. Chart
+
+```{r chart, fig.width=8, fig.height=4.5}
+dir.create("notebook/figures", showWarnings = FALSE, recursive = TRUE)
+draw_chart <- function() {
+  col <- ifelse(dat$exceeds_who == 1, "#C0392B", "#7F8C8D")
+  plot(dat$date, dat$pm25_mean, type = "h", col = col, lwd = 1, ylim = c(0, 100),
+       xlab = "Date", ylab = "Daily mean PM2.5 (µg/m³)",
+       main = "Metro Manila daily PM2.5, 2023–2024",
+       sub  = "Source: Open-Meteo Air Quality API (CAMS, ECMWF). Red = above WHO 24-h guideline.",
+       cex.sub = 0.75)
+  abline(h = 15, lty = 2, lwd = 2)
+  legend("topright", bg = "white", box.col = "grey80", cex = 0.8,
+         legend = c(paste0("Above 15 µg/m³: ", x, " days (", f_pct(p_hat), ")"),
+                    paste0("At or below: ", n - x, " days"),
+                    "WHO 24-hour guideline (15 µg/m³)"),
+         col = c("#C0392B", "#7F8C8D", "black"), lwd = c(3, 3, 2), lty = c(1, 1, 2))
+}
+draw_chart()
+png("notebook/figures/T1_chart.png", width = 1600, height = 900, res = 200)
+draw_chart()
+invisible(dev.off())
+```
+
+## 9. Conclusion
+
+Reject H0 (z = `r f_stat(stat)`, p `r ifelse(pval < 0.0001, "", "= ")``r f_p(pval)`).
+Over 2023–2024, daily mean PM2.5 in Metro Manila was above the WHO 24-hour guideline of 15 µg/m³
+on `r x` of `r n` days (`r f_pct(p_hat)`), with a 95% confidence interval of `r f_pct(lower)` to
+`r f_pct(upper)`. That interval lies far above the 1% the guideline allows. Therefore, Metro Manila
+exceeds the WHO 24-hour PM2.5 guideline on significantly more days than the guideline permits,
+about one day in three instead of three or four days a year. Because the CAMS model works on a
+coarse grid and tends to understate street-level pollution in large cities, the true share is
+likely at least this high.
+
+## 10. Recommendation
+
+DENR-EMB should align the Philippine ambient PM2.5 guideline values with the WHO 2021 guideline
+and publish daily PM2.5 readings from all Metro Manila monitoring stations so the public and
+researchers can track exceedance days directly. Since vehicles are the largest source of Metro
+Manila's air pollution, DOTr, LTO and MMDA should strengthen roadside emission testing and
+continue replacing old diesel jeepneys and buses with cleaner vehicles. DOH and LGUs should issue
+health advisories on high-PM2.5 days, especially for children, older adults and people with
+asthma or heart disease.
