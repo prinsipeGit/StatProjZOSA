@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Test 1 — One-Proportion z-Test: Air Quality in Metro Manila</title>
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  @page { size: A4; margin: 22mm 22mm 20mm 22mm; }
+  :root { --ink: #1b1b1b; --muted: #555; --rule: #c9c9c9; --accent: #9b2c2c; --tint: #f6f2ef; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-size: 11.5pt; line-height: 1.5; color: var(--ink);
+    max-width: 170mm; margin: 0 auto; padding: 0;
+  }
+  h1 {
+    font-size: 17pt; letter-spacing: 0.02em; text-transform: uppercase;
+    margin: 0 0 2pt; border-bottom: 1.5pt solid var(--ink); padding-bottom: 4pt;
+  }
+  .subtitle { color: var(--muted); font-style: italic; margin: 0 0 14pt; }
+  h2 {
+    font-size: 12pt; text-transform: uppercase; letter-spacing: 0.04em;
+    margin: 16pt 0 5pt; color: var(--accent); break-after: avoid;
+  }
+  h3 { font-size: 11.5pt; margin: 10pt 0 3pt; break-after: avoid; }
+  p { margin: 0 0 7pt; text-align: justify; hyphens: auto; }
+  .question {
+    border-left: 3pt solid var(--accent); background: var(--tint);
+    padding: 7pt 10pt; margin: 6pt 0 10pt; font-style: italic;
+  }
+  table { border-collapse: collapse; margin: 6pt auto 4pt; font-size: 10.5pt; break-inside: avoid; }
+  th, td { padding: 3pt 9pt; text-align: center; }
+  thead th { border-top: 1.2pt solid var(--ink); border-bottom: 0.6pt solid var(--ink); }
+  tbody tr:last-child td { border-bottom: 1.2pt solid var(--ink); }
+  td.l, th.l { text-align: left; }
+  .caption { font-size: 10pt; color: var(--muted); text-align: center; margin: 2pt 0 10pt; }
+  .caption b { color: var(--ink); }
+  figure { margin: 8pt 0 4pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  .given { columns: 2; column-gap: 18pt; margin: 4pt 0 8pt; }
+  .given div { break-inside: avoid; margin-bottom: 2pt; }
+  .math { margin: 6pt 0; break-inside: avoid; }
+  .result {
+    border: 1pt solid var(--ink); padding: 7pt 11pt; margin: 8pt 0 10pt; break-inside: avoid;
+  }
+  .result strong { color: var(--accent); }
+  ul { margin: 2pt 0 8pt; padding-left: 16pt; }
+  li { margin-bottom: 3pt; }
+  .refs p { text-align: left; padding-left: 18pt; text-indent: -18pt; font-size: 10.5pt; margin-bottom: 4pt; }
+  .keep { break-inside: avoid; }
+  table.hyp { margin: 4pt 0 8pt 8pt; font-size: 11.5pt; }
+  table.hyp td { padding: 2pt 12pt 2pt 0; border: none !important; }
+  @media screen { body { padding: 12mm 0; } }
+</style>
+</head>
+<body>
+
+<h1>Is Metro Manila's Air Safe to Breathe?</h1>
+<p class="subtitle">Test for One Proportion (z-test) · Daily PM2.5 in Metro Manila, 2023–2025</p>
+
+<!-- ============================================================ -->
+<h2>Context of the Problem</h2>
+
+<p>Fine particulate matter, or PM2.5, refers to airborne particles 2.5 micrometers wide or smaller, about
+thirty times thinner than a human hair. Because they are so small, these particles travel deep into the
+lungs and can enter the bloodstream, which is why PM2.5 is the air pollutant most strongly linked to
+heart disease, stroke, lung cancer and respiratory illness (World Health Organization [WHO], 2021).
+In 2021, the WHO tightened its Air Quality Guidelines and set the 24-hour limit for PM2.5 at
+<b>15 µg/m³</b>. The guideline is written as a 99th percentile: a city meets it if daily PM2.5 goes above
+15 µg/m³ on no more than three to four days a year, or about <b>1% of days</b> (WHO, 2021).</p>
+
+<p>In the Philippines, air quality is governed by the Philippine Clean Air Act of 1999 (Republic Act
+No. 8749). The national guideline values for PM2.5, first set in 2013 at 75 µg/Ncm for a 24-hour average
+and 35 µg/Ncm for a yearly average, are far looser than the WHO limit (Philstar, 2013). The Department
+of Environment and Natural Resources – Environmental Management Bureau (DENR-EMB) reports that Metro
+Manila's average PM2.5 fell from 27 µg/Ncm in 2016 to 16.86 µg/Ncm in 2024 (Daily Tribune, 2025), an
+improvement, but still above the WHO yearly guideline. Motor vehicles remain the main source, accounting
+for about 80% of air pollutants in the metro (ABS-CBN News, 2017). With more than 13 million residents
+breathing this air every day, it matters how often the air in Metro Manila is actually unsafe by
+international health standards.</p>
+
+<!-- ============================================================ -->
+<h2>Problem Question</h2>
+
+<p>If Metro Manila's air met the WHO guideline, daily PM2.5 would be above 15 µg/m³ on only about 1% of
+days. This study asks whether the observed share of high-PM2.5 days is larger than that.</p>
+
+<div class="question">Is the proportion of days in Metro Manila with a daily mean PM2.5 above the WHO
+guideline of 15 µg/m³ greater than the 1% that the guideline allows?</div>
+
+<!-- ============================================================ -->
+<h2>Hypothesis Testing</h2>
+
+<p>Let <i>p</i> be the true proportion of days in Metro Manila with daily mean PM2.5 above 15 µg/m³.
+Since the variable for each day is a yes/no outcome (above the guideline or not) and it is compared
+against a fixed standard, a <b>test for one proportion (z-test)</b> is used.</p>
+
+<table class="hyp">
+  <tbody>
+    <tr><td class="l">\( H_0: p = 0.01 \)</td><td class="l">Metro Manila exceeds the guideline on 1% of days, as the WHO allows.</td></tr>
+    <tr><td class="l">\( H_a: p > 0.01 \)</td><td class="l">Metro Manila exceeds the guideline on more than 1% of days.</td></tr>
+  </tbody>
+</table>
+
+<p>The test is <b>right-tailed</b>, because the concern is whether unsafe days are <i>more</i> frequent than
+allowed. The level of significance is <b>α = 0.05</b>, with a 95% confidence interval.</p>
+
+<!-- ============================================================ -->
+<h2>Given</h2>
+
+<p>Data are hourly PM2.5 concentrations for the grid point nearest Manila City Hall (14.60° N, 120.98° E)
+from the Copernicus Atmosphere Monitoring Service (CAMS) model of the European Centre for Medium-Range
+Weather Forecasts (ECMWF), accessed through the Open-Meteo Air Quality API. Hourly values were averaged
+into daily means for every full year available, 1 January 2023 to 31 December 2025.</p>
+
+<div class="given">
+  <div>\( n = 1096 \) days observed</div>
+  <div>\( x = 401 \) days above 15 µg/m³</div>
+  <div>\( \hat{p} = \dfrac{x}{n} = \dfrac{401}{1096} = 0.36588 \)</div>
+  <div>\( \hat{q} = 1 - \hat{p} = 0.63412 \)</div>
+  <div>\( p_0 = 0.01 \) (WHO allowance)</div>
+  <div>\( q_0 = 1 - p_0 = 0.99 \)</div>
+  <div>\( \alpha = 0.05 \), right-tailed</div>
+  <div>\( z_{\alpha} = 1.64485 \)</div>
+</div>
+
+<!-- ============================================================ -->
+<h2>Summary of Data</h2>
+
+<p>Across the three years, daily mean PM2.5 in Metro Manila averaged 15.01 µg/m³, which sits right at the
+WHO 24-hour limit. Half of all days were below 12.16 µg/m³, but the distribution is skewed to the right:
+on the worst days, PM2.5 reached more than four times the limit.</p>
+
+<table>
+  <thead><tr><th>n (days)</th><th>Mean</th><th>Median</th><th>SD</th><th>Min</th><th>Q1</th><th>Q3</th><th>Max</th></tr></thead>
+  <tbody><tr><td>1096</td><td>15.01</td><td>12.16</td><td>8.54</td><td>3.57</td><td>9.24</td><td>18.35</td><td>70.21</td></tr></tbody>
+</table>
+<p class="caption"><b>Table 1.</b> Descriptive statistics of daily mean PM2.5 (µg/m³), Metro Manila, 2023–2025.</p>
+
+<p>The share of days above the guideline was similar in each year, between one-third and two-fifths of
+all days (Table 2).</p>
+
+<table>
+  <thead><tr><th>Year</th><th>Days observed</th><th>Days above 15 µg/m³</th><th>Proportion</th><th>Mean PM2.5 (µg/m³)</th><th>Highest day (µg/m³)</th></tr></thead>
+  <tbody>
+    <tr><td>2023</td><td>365</td><td>139</td><td>38.1%</td><td>15.82</td><td>70.21</td></tr>
+    <tr><td>2024</td><td>366</td><td>121</td><td>33.1%</td><td>14.46</td><td>68.78</td></tr>
+    <tr><td>2025</td><td>365</td><td>141</td><td>38.6%</td><td>14.76</td><td>46.38</td></tr>
+    <tr><td><b>Total</b></td><td><b>1096</b></td><td><b>401</b></td><td><b>36.6%</b></td><td><b>15.01</b></td><td><b>70.21</b></td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 2.</b> Days above the WHO 24-hour PM2.5 guideline per year.</p>
+
+<h3>Visualizations</h3>
+
+<figure>
+  <img src="../notebook/figures/T1_chart.png" alt="Daily mean PM2.5 in Metro Manila 2023 to 2025, with days above 15 micrograms per cubic meter shown in red">
+</figure>
+<p class="caption"><b>Figure 1.</b> Daily mean PM2.5 in Metro Manila, 2023–2025. Red bars mark the 401 days above the
+WHO 24-hour guideline (dashed line).</p>
+
+<p>Figure 1 shows that high-PM2.5 days are not rare spikes. They occur throughout every year, often in
+runs of several days in a row.</p>
+
+<figure>
+  <img src="../notebook/figures/T1_chart_monthly.png" alt="Share of days above the WHO guideline in each month, highest in April at 62 percent">
+</figure>
+<p class="caption"><b>Figure 2.</b> Share of days above the WHO guideline by calendar month, 2023–2025 pooled.</p>
+
+<p>Figure 2 shows that every month of the year is far above the 1% allowance. Even January, the cleanest
+month, had 12% of its days above the guideline. The worst months were April (62%) and June (59%), the
+hot, dry end of summer and the start of the rainy season, likely because winds are weaker in these
+months and let pollution build up over the city.</p>
+
+<!-- ============================================================ -->
+<h2>Test Statistic and Computations</h2>
+
+<h3>Checking the conditions</h3>
+<p>The normal approximation to the binomial can be used when both expected counts are at least 5:</p>
+<div class="math">
+\[ np_0 = 1096(0.01) = 10.96 \ge 5 \qquad nq_0 = 1096(0.99) = 1085.04 \ge 5 \]
+</div>
+<p>Both conditions are met. (A single year of data would give \(np_0 \approx 3.65\), which is why all three
+years are pooled.)</p>
+
+<h3>Test statistic</h3>
+<div class="math">
+\[ z_{calc} = \frac{\hat{p} - p_0}{\sqrt{\dfrac{p_0\,q_0}{n}}}
+   = \frac{0.36588 - 0.01}{\sqrt{\dfrac{(0.01)(0.99)}{1096}}}
+   = \frac{0.35588}{0.0030055}
+   = 118.41 \]
+</div>
+
+<h3>Critical value and p-value</h3>
+<div class="math">
+\[ z_{crit} = z_{0.05} = 1.64485 \qquad\qquad p\text{-value} = P(Z > 118.41) < 0.0001 \]
+\[ z_{calc} = 118.41 > z_{crit} = 1.64485 \]
+</div>
+
+<h3>Confidence interval</h3>
+<div class="math">
+\[ \hat{p} \pm z_{\alpha/2}\sqrt{\frac{\hat{p}\,\hat{q}}{n}}
+   = 0.36588 \pm 1.95996\sqrt{\frac{(0.36588)(0.63412)}{1096}}
+   = 0.36588 \pm 1.95996(0.014550) \]
+\[ \text{Lower} = 0.36588 - 0.02852 = 0.33736 \qquad \text{Upper} = 0.36588 + 0.02852 = 0.39439 \]
+\[ 95\%\ \text{CI} = (0.33736,\ 0.39439) \]
+</div>
+
+<!-- ============================================================ -->
+<h2>Results</h2>
+
+<table>
+  <thead><tr><th class="l">Quantity</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td class="l">Sample proportion, \(\hat{p}\)</td><td>0.36588 (36.6%)</td></tr>
+    <tr><td class="l">Hypothesized proportion, \(p_0\)</td><td>0.01 (1%)</td></tr>
+    <tr><td class="l">Test statistic, \(z_{calc}\)</td><td>118.41</td></tr>
+    <tr><td class="l">Critical value, \(z_{crit}\)</td><td>1.64485</td></tr>
+    <tr><td class="l">p-value</td><td>&lt; 0.0001</td></tr>
+    <tr><td class="l">95% confidence interval for \(p\)</td><td>(0.33736, 0.39439)</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 3.</b> Summary of the one-proportion z-test.</p>
+
+<div class="result">
+Since \(z_{calc} = 118.41\) is greater than \(z_{crit} = 1.64485\) and the p-value is less than
+α = 0.05, we <strong>reject H<sub>0</sub></strong>. The entire 95% confidence interval (33.7% to 39.4%) lies
+far above the 1% allowed by the WHO guideline.
+</div>
+
+<!-- ============================================================ -->
+<h2>Conclusion</h2>
+
+<p>There is significant evidence that the proportion of days in Metro Manila with PM2.5 above the WHO
+24-hour guideline is greater than the 1% the guideline allows. From 2023 to 2025, the air was above
+15 µg/m³ on 401 of 1,096 days, or 36.6%. We are 95% confident that the true share is between 33.7% and
+39.4%, which is roughly 123 to 144 days a year, compared with the three to four days the WHO considers
+acceptable. Unsafe air in Metro Manila is therefore not an occasional event but a regular condition,
+present in every month of the year and worst in April and June.</p>
+
+<p>These figures come from the CAMS atmospheric model, which works on a coarse grid and tends to understate
+pollution at street level in large cities. The model's 2024 average (14.46 µg/m³) is close to, but below,
+the 16.86 µg/Ncm that DENR-EMB measured for Metro Manila in the same year, so the true number of unsafe
+days is likely at least as high as found here.</p>
+
+<!-- ============================================================ -->
+<h2>Recommendations</h2>
+
+<ul>
+  <li><b>Align the national standard with WHO.</b> DENR-EMB should move the Philippine 24-hour PM2.5
+  guideline value toward the WHO limit of 15 µg/m³, with interim targets, so that the national standard
+  reflects what is actually safe for health.</li>
+  <li><b>Publish daily station data.</b> DENR-EMB should release daily PM2.5 readings from all Metro Manila
+  monitoring stations in an open, downloadable format, so the number of unsafe days can be tracked with
+  measured rather than modeled data.</li>
+  <li><b>Target vehicle emissions.</b> Since motor vehicles are the main source of pollution in the metro,
+  DOTr, LTO and MMDA should strengthen roadside emission testing and continue replacing old diesel
+  jeepneys and buses with cleaner vehicles.</li>
+  <li><b>Protect people on high-PM2.5 days.</b> DOH and Metro Manila LGUs should issue public health
+  advisories when PM2.5 is forecast above the guideline, especially in April to June, with guidance for
+  children, older adults, and people with asthma or heart disease.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2>References</h2>
+<div class="refs">
+  <p>ABS-CBN News. (2017, June 1). <i>Metro Manila air quality improving, claims EMB</i>. https://abs-cbn.com/news/06/01/17/metro-manila-air-quality-improving-claims-emb</p>
+  <p>Copernicus Atmosphere Monitoring Service. (2025). <i>CAMS global atmospheric composition forecasts</i> [Data set]. European Centre for Medium-Range Weather Forecasts. Accessed via the Open-Meteo Air Quality API, https://open-meteo.com/en/docs/air-quality-api</p>
+  <p>Daily Tribune. (2025, August 18). <i>DENR reports improved air quality in 2024</i>. https://tribune.net.ph/2025/08/18/denr-reports-improved-air-quality-in-2024</p>
+  <p>Philstar. (2013, April 1). <i>PHL sets air quality standard for fine particle pollutants</i>. https://philstar.com/headlines/2013/04/01/926075/phl-sets-air-quality-standard-fine-particle-pollutants</p>
+  <p>Republic Act No. 8749. (1999). <i>Philippine Clean Air Act of 1999</i>. Republic of the Philippines.</p>
+  <p>World Health Organization. (2021). <i>WHO global air quality guidelines: Particulate matter (PM2.5 and PM10), ozone, nitrogen dioxide, sulfur dioxide and carbon monoxide</i>. World Health Organization.</p>
+</div>
+
+</body>
+</html>

@@ -158,6 +158,30 @@ draw_chart()
 invisible(dev.off())
 ```
 
+Second chart: share of days above the guideline in each calendar month (all three years pooled),
+showing when in the year the exceedances happen.
+
+```{r chart-monthly, fig.width=8, fig.height=4.5}
+month_share <- tapply(dat$exceeds_who, factor(month.abb[as.integer(format(dat$date, "%m"))], levels = month.abb), mean)
+
+draw_monthly <- function() {
+  par(mar = c(5, 4.5, 4, 1))
+  b <- barplot(100 * month_share, col = "#C0392B", border = NA, ylim = c(0, 75),
+               ylab = "Days above 15 µg/m³ (%)", xlab = "Month",
+               main = "Share of days above the WHO PM2.5 guideline, by month (2023–2025)",
+               sub = "Source: Open-Meteo Air Quality API (CAMS, ECMWF).", cex.sub = 0.75)
+  text(b, 100 * month_share, paste0(round(100 * month_share), "%"), pos = 3, cex = 0.8)
+  abline(h = 100 * p0, lty = 2, lwd = 2)
+  abline(h = 100 * p_hat, lty = 3, col = "grey40")
+  legend("topleft", bty = "n", cex = 0.8, lty = c(3, 2), lwd = c(1, 2), col = c("grey40", "black"),
+         legend = c(paste0("All months: ", f_pct(p_hat)), "WHO allowance: 1%"))
+}
+draw_monthly()
+png("notebook/figures/T1_chart_monthly.png", width = 1600, height = 900, res = 200)
+draw_monthly()
+invisible(dev.off())
+```
+
 ## 9. Conclusion
 
 Reject H0 (z = `r f_stat(stat)`, p `r ifelse(pval < 0.0001, "", "= ")``r f_p(pval)`).

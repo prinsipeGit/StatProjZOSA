@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Test 2 — Two-Proportion z-Test: Air Quality in Metro Manila, 2024 vs 2025</title>
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+  @page { size: A4; margin: 22mm 22mm 20mm 22mm; }
+  :root { --ink: #1b1b1b; --muted: #555; --rule: #c9c9c9; --accent: #9b2c2c; --tint: #f6f2ef; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-size: 11.5pt; line-height: 1.5; color: var(--ink);
+    max-width: 170mm; margin: 0 auto; padding: 0;
+  }
+  h1 {
+    font-size: 17pt; letter-spacing: 0.02em; text-transform: uppercase;
+    margin: 0 0 2pt; border-bottom: 1.5pt solid var(--ink); padding-bottom: 4pt;
+  }
+  .subtitle { color: var(--muted); font-style: italic; margin: 0 0 14pt; }
+  h2 {
+    font-size: 12pt; text-transform: uppercase; letter-spacing: 0.04em;
+    margin: 16pt 0 5pt; color: var(--accent); break-after: avoid;
+  }
+  h3 { font-size: 11.5pt; margin: 10pt 0 3pt; break-after: avoid; }
+  p { margin: 0 0 7pt; text-align: justify; hyphens: auto; }
+  .question {
+    border-left: 3pt solid var(--accent); background: var(--tint);
+    padding: 7pt 10pt; margin: 6pt 0 10pt; font-style: italic;
+  }
+  table { border-collapse: collapse; margin: 6pt auto 4pt; font-size: 10.5pt; break-inside: avoid; }
+  th, td { padding: 3pt 9pt; text-align: center; }
+  thead th { border-top: 1.2pt solid var(--ink); border-bottom: 0.6pt solid var(--ink); }
+  tbody tr:last-child td { border-bottom: 1.2pt solid var(--ink); }
+  td.l, th.l { text-align: left; }
+  .caption { font-size: 10pt; color: var(--muted); text-align: center; margin: 2pt 0 10pt; }
+  .caption b { color: var(--ink); }
+  figure { margin: 8pt 0 4pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  .given { columns: 2; column-gap: 18pt; margin: 4pt 0 8pt; }
+  .given div { break-inside: avoid; margin-bottom: 2pt; }
+  .math { margin: 6pt 0; break-inside: avoid; }
+  .result {
+    border: 1pt solid var(--ink); padding: 7pt 11pt; margin: 8pt 0 10pt; break-inside: avoid;
+  }
+  .result strong { color: var(--accent); }
+  ul { margin: 2pt 0 8pt; padding-left: 16pt; }
+  li { margin-bottom: 3pt; }
+  .refs p { text-align: left; padding-left: 18pt; text-indent: -18pt; font-size: 10.5pt; margin-bottom: 4pt; }
+  .keep { break-inside: avoid; }
+  table.hyp { margin: 4pt 0 8pt 8pt; font-size: 11.5pt; }
+  table.hyp td { padding: 2pt 12pt 2pt 0; border: none !important; }
+  @media screen { body { padding: 12mm 0; } }
+</style>
+</head>
+<body>
+
+<h1>Is Metro Manila's Air Getting Cleaner?</h1>
+<p class="subtitle">Test for Two Proportions (z-test) · Days above the WHO PM2.5 guideline, 2024 vs 2025</p>
+
+<!-- ============================================================ -->
+<h2>Context of the Problem</h2>
+
+<p>Test 1 showed that Metro Manila's daily PM2.5 is above the World Health Organization's 24-hour guideline
+of 15 µg/m³ on about 36.6% of days, far more than the 1% of days the guideline allows (WHO, 2021). Knowing
+that the air is often unsafe raises a second question: is the situation getting better?</p>
+
+<p>There is reason to think it might be. The Department of Environment and Natural Resources – Environmental
+Management Bureau (DENR-EMB) reports that Metro Manila's average PM2.5 fell from 27 µg/Ncm in 2016 to
+16.86 µg/Ncm in 2024 (Daily Tribune, 2025), a decline it links to continuing work under the Philippine Clean
+Air Act of 1999 (Republic Act No. 8749). Motor vehicles remain the largest source of air pollution in the
+metro (ABS-CBN News, 2017), so measures such as emission testing and the replacement of old public utility
+vehicles are expected to reduce unsafe days over time. A yearly average, however, can improve while the number of
+individual unsafe days stays the same. This test therefore compares the share of unsafe days in the two most
+recent full years, using the same data as Test 1.</p>
+
+<!-- ============================================================ -->
+<h2>Problem Question</h2>
+
+<p>If air quality in Metro Manila were improving from one year to the next, the share of days above the WHO
+guideline should be lower in 2025 than in 2024. If nothing is changing, the two shares should be about the same.</p>
+
+<div class="question">Is there a difference between the proportion of days above the WHO 24-hour PM2.5
+guideline in Metro Manila in 2024 and in 2025?</div>
+
+<!-- ============================================================ -->
+<h2>Hypothesis Testing</h2>
+
+<p>Let <i>p</i><sub>1</sub> be the true proportion of days in 2024 with daily mean PM2.5 above 15 µg/m³, and
+<i>p</i><sub>2</sub> the same proportion for 2025. Each day is a yes/no outcome, and two independent groups
+of days are compared, so a <b>test for two proportions (z-test)</b> is used.</p>
+
+<table class="hyp">
+  <tbody>
+    <tr><td class="l">\( H_0: p_1 - p_2 = 0 \)</td><td class="l">The share of days above the guideline is the same in 2024 and 2025.</td></tr>
+    <tr><td class="l">\( H_a: p_1 - p_2 \neq 0 \)</td><td class="l">The share of days above the guideline is different in 2024 and 2025.</td></tr>
+  </tbody>
+</table>
+
+<p>The test is <b>two-tailed</b>, because the question is whether there is any change, either an improvement
+or a worsening. The level of significance is <b>α = 0.05</b>, with a 95% confidence interval.</p>
+
+<!-- ============================================================ -->
+<h2>Given</h2>
+
+<p>Data are the same as in Test 1: hourly PM2.5 for the grid point nearest Manila City Hall (14.60° N,
+120.98° E) from the Copernicus Atmosphere Monitoring Service (CAMS) model of the European Centre for
+Medium-Range Weather Forecasts (ECMWF), accessed through the Open-Meteo Air Quality API and averaged into
+daily means. Group 1 is every day of 2024; group 2 is every day of 2025.</p>
+
+<div class="given">
+  <div><b>Group 1: 2024</b></div>
+  <div>\( n_1 = 366 \) days</div>
+  <div>\( x_1 = 121 \) days above 15 µg/m³</div>
+  <div>\( \hat{p}_1 = \dfrac{121}{366} = 0.33060 \)</div>
+  <div>\( \hat{q}_1 = 0.66940 \)</div>
+  <div><b>Group 2: 2025</b></div>
+  <div>\( n_2 = 365 \) days</div>
+  <div>\( x_2 = 141 \) days above 15 µg/m³</div>
+  <div>\( \hat{p}_2 = \dfrac{141}{365} = 0.38630 \)</div>
+  <div>\( \hat{q}_2 = 0.61370 \)</div>
+</div>
+<div class="given">
+  <div>\( \bar{p} = \dfrac{x_1 + x_2}{n_1 + n_2} = \dfrac{262}{731} = 0.35841 \)</div>
+  <div>\( \bar{q} = 1 - \bar{p} = 0.64159 \)</div>
+  <div>\( \alpha = 0.05 \), two-tailed</div>
+  <div>\( z_{\alpha/2} = \pm 1.95996 \)</div>
+</div>
+
+<!-- ============================================================ -->
+<h2>Summary of Data</h2>
+
+<p>The typical day was similar in both years: mean PM2.5 was 14.46 µg/m³ in 2024 and 14.76 µg/m³ in 2025,
+with medians of 11.42 and 12.21 µg/m³. 2024 had the more extreme single days (a maximum of 68.78 µg/m³),
+while 2025 had more days that were moderately above the guideline.</p>
+
+<table>
+  <thead><tr><th>Year</th><th>n (days)</th><th>Mean</th><th>Median</th><th>SD</th><th>Min</th><th>Q1</th><th>Q3</th><th>Max</th></tr></thead>
+  <tbody>
+    <tr><td>2024</td><td>366</td><td>14.46</td><td>11.42</td><td>8.25</td><td>5.03</td><td>9.02</td><td>17.67</td><td>68.78</td></tr>
+    <tr><td>2025</td><td>365</td><td>14.76</td><td>12.21</td><td>7.69</td><td>3.57</td><td>9.49</td><td>18.14</td><td>46.38</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 1.</b> Descriptive statistics of daily mean PM2.5 (µg/m³), Metro Manila, 2024 and 2025.</p>
+
+<table>
+  <thead><tr><th>Year</th><th>Days observed</th><th>Days above 15 µg/m³</th><th>Days at or below</th><th>Proportion above</th></tr></thead>
+  <tbody>
+    <tr><td>2024</td><td>366</td><td>121</td><td>245</td><td>33.1%</td></tr>
+    <tr><td>2025</td><td>365</td><td>141</td><td>224</td><td>38.6%</td></tr>
+    <tr><td><b>Pooled</b></td><td><b>731</b></td><td><b>262</b></td><td><b>469</b></td><td><b>35.8%</b></td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 2.</b> Days above the WHO 24-hour PM2.5 guideline, 2024 and 2025.</p>
+
+<h3>Visualizations</h3>
+
+<figure>
+  <img src="../notebook/figures/T2_chart.png" alt="Days above the WHO guideline per month, 2024 in grey and 2025 in red">
+</figure>
+<p class="caption"><b>Figure 1.</b> Number of days above the WHO 24-hour PM2.5 guideline in each month, 2024 vs 2025.</p>
+
+<p>Figure 1 shows that neither year was consistently worse. 2025 had more unsafe days in August (24 vs 11),
+September and December, while 2024 had more in June (22 vs 15) and July (15 vs 3). These month-to-month swings,
+which follow the weather, largely cancel out over the year.</p>
+
+<figure>
+  <img src="../notebook/figures/T2_chart_ci.png" alt="Share of days above the guideline with 95 percent confidence intervals: 33.1 percent in 2024 and 38.6 percent in 2025, intervals overlapping">
+</figure>
+<p class="caption"><b>Figure 2.</b> Share of days above the guideline in each year, with each year's 95% confidence interval.</p>
+
+<p>Figure 2 shows that 2025's share (38.6%) was higher than 2024's (33.1%), but the two confidence intervals
+overlap heavily, a first sign that the difference may be due to chance.</p>
+
+<!-- ============================================================ -->
+<h2>Test Statistic and Computations</h2>
+
+<h3>Checking the conditions</h3>
+<p>The normal approximation can be used when every count of successes and failures is at least 5:</p>
+<div class="math">
+\[ x_1 = 121,\quad n_1 - x_1 = 245,\quad x_2 = 141,\quad n_2 - x_2 = 224 \qquad \text{all} \ge 5 \]
+</div>
+<p>The two samples are also independent, since each day belongs to only one year. Both conditions are met.</p>
+
+<h3>Test statistic</h3>
+<div class="math">
+\[ z_{calc} = \frac{\hat{p}_1 - \hat{p}_2}{\sqrt{\bar{p}\,\bar{q}\left(\dfrac{1}{n_1} + \dfrac{1}{n_2}\right)}}
+   = \frac{0.33060 - 0.38630}{\sqrt{(0.35841)(0.64159)\left(\dfrac{1}{366} + \dfrac{1}{365}\right)}}
+   = \frac{-0.05570}{0.035472}
+   = -1.5702 \]
+</div>
+
+<h3>Critical values and p-value</h3>
+<div class="math">
+\[ z_{crit\,1} = -1.95996 \qquad z_{crit\,2} = 1.95996 \qquad p\text{-value} = 2\,P(Z < -1.5702) = 0.1164 \]
+\[ z_{crit\,1} = -1.95996 < z_{calc} = -1.5702 < z_{crit\,2} = 1.95996 \]
+</div>
+
+<h3>Confidence interval</h3>
+<div class="math">
+\[ (\hat{p}_1 - \hat{p}_2) \pm z_{\alpha/2}\sqrt{\frac{\hat{p}_1\hat{q}_1}{n_1} + \frac{\hat{p}_2\hat{q}_2}{n_2}} \]
+\[ = -0.05570 \pm 1.95996\sqrt{\frac{(0.33060)(0.66940)}{366} + \frac{(0.38630)(0.61370)}{365}} \]
+\[ = -0.05570 \pm 1.95996(0.035414) = -0.05570 \pm 0.06941 \]
+\[ \text{Lower} = -0.05570 - 0.06941 = -0.12511 \qquad \text{Upper} = -0.05570 + 0.06941 = 0.01371 \]
+\[ 95\%\ \text{CI} = (-0.12511,\ 0.01371) \]
+</div>
+
+<!-- ============================================================ -->
+<h2>Results</h2>
+
+<table>
+  <thead><tr><th class="l">Quantity</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td class="l">\(\hat{p}_1\) (2024)</td><td>0.33060 (33.1%)</td></tr>
+    <tr><td class="l">\(\hat{p}_2\) (2025)</td><td>0.38630 (38.6%)</td></tr>
+    <tr><td class="l">Difference, \(\hat{p}_1 - \hat{p}_2\)</td><td>−0.05570</td></tr>
+    <tr><td class="l">Pooled proportion, \(\bar{p}\)</td><td>0.35841</td></tr>
+    <tr><td class="l">Test statistic, \(z_{calc}\)</td><td>−1.5702</td></tr>
+    <tr><td class="l">Critical values, \(z_{crit}\)</td><td>±1.95996</td></tr>
+    <tr><td class="l">p-value</td><td>0.1164</td></tr>
+    <tr><td class="l">95% confidence interval for \(p_1 - p_2\)</td><td>(−0.12511, 0.01371)</td></tr>
+  </tbody>
+</table>
+<p class="caption"><b>Table 3.</b> Summary of the two-proportion z-test.</p>
+
+<div class="result">
+Since \(z_{calc} = -1.5702\) lies between the critical values \(\pm 1.95996\) and the p-value of 0.1164 is
+greater than α = 0.05, we <strong>do not reject H<sub>0</sub></strong>. The 95% confidence interval for the
+difference (−12.5 to +1.4 percentage points) contains 0.
+</div>
+
+<!-- ============================================================ -->
+<h2>Conclusion</h2>
+
+<p>There is not enough evidence to say that the proportion of days above the WHO 24-hour PM2.5 guideline in
+Metro Manila differed between 2024 and 2025. Unsafe days made up 33.1% of 2024 and 38.6% of 2025. The
+difference is small enough to be explained by ordinary year-to-year variation in the weather, and the 95%
+confidence interval allows anything from 2025 being 12.5 percentage points worse to 1.4 points better.</p>
+
+<p>Read together with Test 1, the result shows that the air in Metro Manila is above the WHO guideline on
+roughly one day in three, and that this share did not improve from 2024 to 2025. Even if average PM2.5 has
+declined over the past decade, as DENR-EMB reports, that decline has not yet brought down the number of unsafe
+days in recent years. As in Test 1, these figures come from the CAMS model, which tends to understate
+street-level pollution, so the real share of unsafe days is likely at least as high.</p>
+
+<!-- ============================================================ -->
+<h2>Recommendations</h2>
+
+<ul>
+  <li><b>Measure progress in unsafe days, not only averages.</b> DENR-EMB should report the number of days each
+  year that Metro Manila's PM2.5 is above the guideline, alongside the yearly average, and set a target for
+  reducing it. A falling average can hide a steady number of unsafe days.</li>
+  <li><b>Speed up action on vehicle emissions.</b> Since the share of unsafe days did not fall, current measures
+  are not yet enough. DOTr, LTO and MMDA should speed up the replacement of old diesel jeepneys and buses and
+  enforce roadside emission testing more strictly.</li>
+  <li><b>Plan for unsafe air as a year-round condition.</b> DOH and Metro Manila LGUs should treat high-PM2.5
+  days as a regular, recurring condition, with standing advisories for vulnerable groups rather than
+  one-off warnings.</li>
+  <li><b>Repeat the comparison every year.</b> This test should be updated with each new year of data, and
+  with measured station data once DENR-EMB publishes it, so the public can see whether air quality is
+  actually improving.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2>References</h2>
+<div class="refs">
+  <p>ABS-CBN News. (2017, June 1). <i>Metro Manila air quality improving, claims EMB</i>. https://abs-cbn.com/news/06/01/17/metro-manila-air-quality-improving-claims-emb</p>
+  <p>Copernicus Atmosphere Monitoring Service. (2025). <i>CAMS global atmospheric composition forecasts</i> [Data set]. European Centre for Medium-Range Weather Forecasts. Accessed via the Open-Meteo Air Quality API, https://open-meteo.com/en/docs/air-quality-api</p>
+  <p>Daily Tribune. (2025, August 18). <i>DENR reports improved air quality in 2024</i>. https://tribune.net.ph/2025/08/18/denr-reports-improved-air-quality-in-2024</p>
+  <p>Republic Act No. 8749. (1999). <i>Philippine Clean Air Act of 1999</i>. Republic of the Philippines.</p>
+  <p>World Health Organization. (2021). <i>WHO global air quality guidelines: Particulate matter (PM2.5 and PM10), ozone, nitrogen dioxide, sulfur dioxide and carbon monoxide</i>. World Health Organization.</p>
+</div>
+
+</body>
+</html>

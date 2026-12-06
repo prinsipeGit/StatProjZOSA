@@ -152,6 +152,30 @@ draw_chart()
 invisible(dev.off())
 ```
 
+Second chart: each year's proportion with its own 95% confidence interval. The two intervals
+overlap heavily, which matches the decision in section 6.
+
+```{r chart-ci, fig.width=7, fig.height=4.5}
+props <- c(p1, p2)
+half  <- qnorm(1 - alpha / 2) * sqrt(props * (1 - props) / c(n1, n2))
+
+draw_ci <- function() {
+  par(mar = c(5, 4.5, 4, 1))
+  b <- barplot(100 * props, names.arg = c("2024", "2025"), col = c("#95A5A6", "#C0392B"),
+               border = NA, ylim = c(0, 55), width = 0.6, space = 0.8,
+               ylab = "Days above 15 µg/m³ (%)", xlab = "Year",
+               main = "Share of days above the WHO PM2.5 guideline, with 95% CIs",
+               sub = "Source: Open-Meteo Air Quality API (CAMS, ECMWF).", cex.sub = 0.75)
+  arrows(b, 100 * (props - half), b, 100 * (props + half), angle = 90, code = 3, length = 0.08, lwd = 2)
+  text(b, 100 * (props + half), paste0(f_pct(props), "\n(", f_pct(props - half), "–", f_pct(props + half), ")"),
+       pos = 3, cex = 0.8)
+}
+draw_ci()
+png("notebook/figures/T2_chart_ci.png", width = 1400, height = 900, res = 200)
+draw_ci()
+invisible(dev.off())
+```
+
 ## 9. Conclusion
 
 `r decide(reject)` (z = `r f_stat(stat)`, p = `r f_p(pval)`).
