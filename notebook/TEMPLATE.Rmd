@@ -1,0 +1,126 @@
+---
+title: "Test #: <Test name>"
+subtitle: "<Research question in one line>"
+author: "<Owner>"
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
+output: html_notebook
+---
+
+<!--
+HOW TO USE
+1. Copy this file to notebook/T#_short_name.Rmd (e.g. T1_OneProportion.Rmd).
+2. Replace everything in <angle brackets>. Delete the hint comments when done.
+3. Keep all 11 section headings, in this order, even if a section is short.
+See NOTEBOOK_FORMAT.md for the shared rules.
+-->
+
+```{r setup, include=FALSE}
+# Shared settings: do not change per test
+knitr::opts_knit$set(root.dir = normalizePath(".."))   # paths are relative to project root
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+alpha <- 0.05
+conf  <- 1 - alpha
+
+# Display helpers (round for display only)
+f_stat <- function(x) formatC(x, format = "f", digits = 4)
+f_num  <- function(x, unit = "") paste0(formatC(x, format = "f", digits = 2), unit)
+f_pct  <- function(x) paste0(formatC(100 * x, format = "f", digits = 1), "%")
+f_p    <- function(p) ifelse(p < 0.0001, "< 0.0001", formatC(p, format = "f", digits = 4))
+decide <- function(reject) ifelse(reject, "Reject H0", "Fail to reject H0")
+
+dir.create("notebook/figures", showWarnings = FALSE)
+```
+
+## 1. Problem
+
+<The question in plain words, and why it matters (1–2 sentences).>
+
+## 2. Data
+
+**Source:** `data/clean/<file>.csv`
+**Filter:** <e.g. March–May 2024 only>
+
+```{r data}
+raw <- read.csv("data/clean/<file>.csv")
+raw$date <- as.Date(raw$date)          # if the file has a date column
+
+# Apply the filter here (never edit the CSV by hand)
+dat <- subset(raw, <condition>)
+
+# Descriptive summary
+n <- nrow(dat)
+summary(dat)
+```
+
+## 3. Hypotheses
+
+- **H0:** <symbol form>  —  <in words>
+- **Ha:** <symbol form>  —  <in words>
+- **Tail:** <two-tailed / right-tailed / left-tailed>
+- **α** = `r alpha`
+
+## 4. Assumptions & conditions
+
+```{r assumptions}
+# e.g. n*p0 >= 5 and n*(1-p0) >= 5; shapiro.test(); var.test(); car::leveneTest(); qqnorm()
+```
+
+**Result:** <OK / violated → what we did about it>
+
+## 5. Test statistic
+
+<!-- Write the formula in words/LaTeX above each value, then compute it by hand. -->
+
+$$ <formula, e.g.\ z = \frac{\hat p - p_0}{\sqrt{p_0(1-p_0)/n}}> $$
+
+```{r statistic}
+se   <- <...>
+stat <- <...>
+df   <- <...>          # if applicable
+```
+
+## 6. Decision
+
+```{r decision}
+crit   <- <qnorm(1 - alpha/2) / qt(1 - alpha/2, df) / qf(...)>
+pval   <- <...>
+reject <- pval < alpha
+decide(reject)
+
+# Cross-check with R's built-in function
+# <prop.test(...) / t.test(...) / aov(...) / cor.test(...) / lm(...)>
+```
+
+| Statistic | Critical value | p-value | Decision |
+|---|---|---|---|
+| `r f_stat(stat)` | `r f_stat(crit)` | `r f_p(pval)` | **`r decide(reject)`** |
+
+## 7. Confidence interval
+
+$$ <formula> $$
+
+```{r ci}
+lower <- <...>
+upper <- <...>
+```
+
+95% CI: (`r f_num(lower)`, `r f_num(upper)`) — <one sentence on what it means>.
+
+## 8. Chart
+
+```{r chart, fig.width=7, fig.height=4.5}
+# <barplot / boxplot / plot + abline>; title, axis labels with units, source in caption
+png("notebook/figures/T#_chart.png", width = 1400, height = 900, res = 200)
+# <same plot code again so it is saved to file>
+dev.off()
+```
+
+## 9. Conclusion
+
+<Reject / Fail to reject> H0 (<stat> = `r f_stat(stat)`, p = `r f_p(pval)`).
+<What the numbers show, with units and the CI>. Therefore, <answer to the question in plain words>.
+
+## 10. Recommendation
+
+<Who should do what (DepEd, DOLE, LGUs, DOE, PAGASA, households), tied to this result.
+2–4 sentences.>
