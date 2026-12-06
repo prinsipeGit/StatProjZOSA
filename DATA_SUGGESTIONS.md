@@ -6,10 +6,14 @@ oceans, food, emissions), so together they still tell one story.
 
 ## Main picks
 
+T1 and T2 use the **same data** (Metro Manila daily PM2.5), as in the sample paper, where both
+proportion tests use the PSA Labor Force Survey: T1 compares against a published standard, T2
+compares two years.
+
 | # | Test | Topic | Suggested data | Source | Effort |
 |---|---|---|---|---|---|
-| 1 | One proportion | **Air** | ✅ *Done.* Share of 2023–2024 days in Metro Manila with PM2.5 above the WHO 24-hour guideline (15 µg/m³), vs the 1% of days the guideline allows | Open-Meteo Air Quality API (CAMS model, ECMWF); `scripts/prep_T1_pm25.R` | Done |
-| 2 | Two proportions | **Typhoons** | ✅ *Done.* Share of tropical cyclones in the PAR (Philippine Area of Responsibility) that reached super typhoon strength (≥185 km/h, PAGASA's definition), 2000–2011 vs 2012–2024 | NOAA IBTrACS v04r01 (JMA winds); `scripts/prep_T2_typhoons.R` | Done |
+| 1 | One proportion | **Air** | ✅ *Done.* Share of 2023–2025 days in Metro Manila with PM2.5 above the WHO 24-hour guideline (15 µg/m³), vs the 1% of days the guideline allows | Open-Meteo Air Quality API (CAMS model, ECMWF); `scripts/prep_T1_T2_pm25.R` | Done |
+| 2 | Two proportions | **Air** (same data as T1) | ✅ *Done.* Share of Metro Manila days above the WHO PM2.5 guideline, 2024 vs 2025 | Same file as T1 | Done |
 | 3 | One-sample t | **Sea level** | Mean yearly sea-level rise at Manila (South Harbor) compared against the global average of about 3.3 mm/yr (Manila is likely higher because the land is also sinking) | PSMSL tide gauge data | Easy |
 | 4 | Two independent samples + F test | **Rainfall & El Niño** | Monthly rainfall in El Niño months vs La Niña months | NOAA CPC Oceanic Niño Index (ONI) + daily precipitation for PH cities from the Open-Meteo Historical API | Easy |
 | 5 | Paired | **Forests** | Tree cover loss for the same provinces, 2001–2011 vs 2012–2023 (each province is a pair) | Global Forest Watch subnational download | Easy |
@@ -22,7 +26,7 @@ oceans, food, emissions), so together they still tell one story.
 | # | Backup |
 |---|---|
 | 1 | Share of Manila Bay monitoring stations meeting DENR water-quality standards (EMB reports), or share of reefs in "poor" condition (UP MSI coral surveys) |
-| 2 | Share of heavy-rain days (≥50 mm), 1991–2000 vs 2015–2024 (Open-Meteo) |
+| 2 | Share of PAR storms reaching super typhoon strength, 2000–2011 vs 2012–2024 (NOAA IBTrACS; a working version is in commit `00078ef`) |
 | 3 | 2024 mean rainfall at one city vs its 1991–2020 normal (Open-Meteo) |
 | 4 | PM2.5 in Metro Manila vs Baguio or Cebu (OpenAQ) |
 | 5 | Forest cover by region, 2003 vs 2020 (DENR Forest Management Bureau statistics) |
@@ -35,7 +39,7 @@ oceans, food, emissions), so together they still tell one story.
 - **Measured PM2.5 is hard to get:** OpenAQ now needs a free account (API key), and the US Embassy Manila feed on AirNow is gone. T1 therefore uses modeled PM2.5 (CAMS); this is stated as a limitation in the notebook.
 - **Data scripts:** each test's download/cleaning lives in `scripts/prep_T#_*.R`, run from the project root.
 - **Fits the member split in `TASKS.md`:**
-  - A: air, typhoons, sea level (T1–3)
+  - A: air (T1–2), sea level (T3)
   - B: rainfall, forests, oceans (T4–6)
   - C: food and emissions (T7–8)
 - Save cleaned data to `data/clean/` and record every filter in the notebook (see `NOTEBOOK_FORMAT.md`).

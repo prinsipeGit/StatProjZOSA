@@ -1,6 +1,6 @@
 ---
 title: "Test 2: Two-Proportion z-Test"
-subtitle: "Are more of the storms entering the PAR becoming super typhoons than before?"
+subtitle: "Did the share of Metro Manila days above the WHO PM2.5 guideline change from 2024 to 2025?"
 author: "Prince Rivera"
 date: "`r format(Sys.Date(), '%B %d, %Y')`"
 output: html_notebook
@@ -20,53 +20,51 @@ f_pct  <- function(x) paste0(formatC(100 * x, format = "f", digits = 1), "%")
 f_p    <- function(p) ifelse(p < 0.0001, "< 0.0001", formatC(p, format = "f", digits = 4))
 f_pp   <- function(d) paste(formatC(100 * d, format = "f", digits = 1), "pp")   # percentage points
 decide <- function(reject) ifelse(reject, "Reject H0", "Fail to reject H0")
-
 ```
 
 ## 1. Problem
 
-Warmer oceans give tropical cyclones more energy, and climate scientists expect a larger share of
-storms to reach the most intense categories as the climate warms. Super typhoons (10-minute
-sustained winds of at least 185 km/h, PAGASA's category since 2015) cause most of the deaths and
-damage in the Philippines, as Haiyan (Yolanda, 2013) and Rai (Odette, 2021) showed.
-**Question:** Is the proportion of tropical cyclones in the Philippine Area of Responsibility (PAR)
-that reach super typhoon strength higher in 2012–2024 than in 2000–2011?
+Test 1 showed that Metro Manila's daily PM2.5 is above the WHO 24-hour guideline (15 µg/m³) on
+far more days than the guideline allows. The next question is whether the situation is changing.
+If air-quality measures were working, the share of high-PM2.5 days should fall from one year to the next.
+**Question:** Is there a difference between the proportion of days above the WHO PM2.5 guideline
+in Metro Manila in 2024 and in 2025?
 
 ## 2. Data
 
-**Source:** `data/clean/T2_par_cyclones_2000_2024.csv`, made by `scripts/prep_T2_typhoons.R` from
-NOAA IBTrACS v04r01 (Western Pacific). Intensity is the JMA 10-minute sustained wind, the same
-averaging PAGASA uses.
-**Filter:** one row per storm, 2000–2024 seasons. A storm is counted if it reached tropical storm
-strength (≥ 63 km/h) while inside the PAR. It is a super typhoon if its peak wind **inside the PAR**
-was ≥ 185 km/h (100 kt).
+**Source:** `data/clean/T1_T2_manila_pm25_daily_2023_2025.csv`, the same file used in Test 1, made by
+`scripts/prep_T1_T2_pm25.R` from the Open-Meteo Air Quality API (CAMS global atmospheric composition
+model, ECMWF), grid point nearest Manila City Hall (14.60° N, 120.98° E). Hourly values are averaged
+into daily means; a day "exceeds" if its mean is above 15 µg/m³.
+**Filter:** complete days only (24 hourly values); group 1 = 2024, group 2 = 2025 (the two most recent full years).
 
 ```{r data}
-raw <- read.csv("data/clean/T2_par_cyclones_2000_2024.csv")
+raw <- read.csv("data/clean/T1_T2_manila_pm25_daily_2023_2025.csv")
+raw$date <- as.Date(raw$date)
 
 # Apply the filter here (never edit the CSV by hand)
-dat <- subset(raw, season >= 2000 & season <= 2024 & max_wind_par_kt >= 34)
+dat <- subset(raw, hours == 24 & year %in% c(2024, 2025))
 
-recent  <- subset(dat, period == "2012-2024")   # group 1
-earlier <- subset(dat, period == "2000-2011")   # group 2
+g1 <- subset(dat, year == 2024)   # group 1
+g2 <- subset(dat, year == 2025)   # group 2
 
-n1 <- nrow(recent);  x1 <- sum(recent$super_typhoon);  p1 <- x1 / n1
-n2 <- nrow(earlier); x2 <- sum(earlier$super_typhoon); p2 <- x2 / n2
+n1 <- nrow(g1); x1 <- sum(g1$exceeds_who); p1 <- x1 / n1
+n2 <- nrow(g2); x2 <- sum(g2$exceeds_who); p2 <- x2 / n2
 
-table(dat$period, ifelse(dat$super_typhoon == 1, "Super typhoon", "Other"))
-tapply(dat$max_wind_par_kmh, dat$period, summary)
+table(year = dat$year, above_15 = dat$exceeds_who)
+tapply(dat$pm25_mean, dat$year, summary)
 ```
 
-| Group | Seasons | n (storms) | x (super typhoons) | p̂ | Storms per year |
+| Group | Year | n (days) | x (days > 15 µg/m³) | p̂ | Mean PM2.5 |
 |---|---|---|---|---|---|
-| 1 | 2012–2024 | `r n1` | `r x1` | `r f_pct(p1)` | `r f_num(n1 / 13)` |
-| 2 | 2000–2011 | `r n2` | `r x2` | `r f_pct(p2)` | `r f_num(n2 / 12)` |
+| 1 | 2024 | `r n1` | `r x1` | `r f_pct(p1)` | `r f_num(mean(g1$pm25_mean), " µg/m³")` |
+| 2 | 2025 | `r n2` | `r x2` | `r f_pct(p2)` | `r f_num(mean(g2$pm25_mean), " µg/m³")` |
 
 ## 3. Hypotheses
 
-- **H0:** p₁ − p₂ = 0  —  the share of PAR storms that become super typhoons is the same in 2012–2024 as in 2000–2011
-- **Ha:** p₁ − p₂ > 0  —  the share is higher in 2012–2024
-- **Tail:** right-tailed (set before looking at the data, because the climate question is whether storms are getting *stronger*)
+- **H0:** p₁ − p₂ = 0  —  the share of days above the WHO guideline is the same in 2024 and 2025
+- **Ha:** p₁ − p₂ ≠ 0  —  the share of days above the WHO guideline is different in 2024 and 2025
+- **Tail:** two-tailed (we are asking whether there is any change, up or down)
 - **α** = `r alpha`
 
 ## 4. Assumptions & conditions
@@ -78,9 +76,9 @@ all(counts >= 5)
 ```
 
 - **Success/failure condition:** all four counts (`r x1`, `r n1 - x1`, `r x2`, `r n2 - x2`) are ≥ 5 → **OK**, so the normal approximation can be used.
-- **Independent samples:** the two periods do not overlap, and each storm is in only one group → **OK**.
-- **Independence within groups:** each storm is a separate system. Storms in the same season share
-  ocean conditions (for example El Niño years), so this holds only approximately; noted as a limitation.
+- **Independent samples:** the two years do not overlap, and each day belongs to only one group → **OK**.
+- **Independence within groups:** days next to each other tend to have similar air, so the days are
+  not fully independent (same limitation as Test 1).
 
 ## 5. Test statistic
 
@@ -95,27 +93,23 @@ c(p1 = p1, p2 = p2, diff = p1 - p2, p_pool = p_pool, se = se, z = stat)
 
 ## 6. Decision
 
-Rule: reject H0 if z > z<sub>α</sub> (equivalently, p-value < α).
+Rule: reject H0 if |z| > z<sub>α/2</sub> (equivalently, p-value < α).
 
 ```{r decision}
-crit   <- qnorm(1 - alpha)       # right-tailed critical value
-pval   <- 1 - pnorm(stat)        # right-tailed p-value
+crit   <- qnorm(1 - alpha / 2)         # two-tailed critical value
+pval   <- 2 * (1 - pnorm(abs(stat)))   # two-tailed p-value
 reject <- pval < alpha
 decide(reject)
 
-# For transparency: the two-tailed p-value (if we had only asked "is there a difference?")
-pval_two <- 2 * (1 - pnorm(abs(stat)))
-pval_two
-
 # Cross-check with R's built-in function (no continuity correction, so X-squared = z^2)
-check <- prop.test(c(x1, x2), c(n1, n2), alternative = "greater", correct = FALSE)
+check <- prop.test(c(x1, x2), c(n1, n2), alternative = "two.sided", correct = FALSE)
 check
 c(z_squared = stat^2, X_squared = unname(check$statistic))
 ```
 
 | Statistic | Critical value | p-value | Decision |
 |---|---|---|---|
-| z = `r f_stat(stat)` | `r f_stat(crit)` | `r f_p(pval)` | **`r decide(reject)`** |
+| z = `r f_stat(stat)` | ±`r f_stat(crit)` | `r f_p(pval)` | **`r decide(reject)`** |
 
 ## 7. Confidence interval
 
@@ -131,32 +125,26 @@ upper <- (p1 - p2) + z_ci * se_ci
 c(diff = p1 - p2, lower = lower, upper = upper)
 ```
 
-95% CI for p₁ − p₂: (`r f_pp(lower)`, `r f_pp(upper)`). The interval just includes 0, so the size
-of the increase is uncertain: it could be close to zero or as large as `r f_pp(upper)`.
-This does not contradict the decision in section 6: the test is one-tailed, while this CI is
-two-sided. The one-sided 95% lower bound from `prop.test` is `r f_pp(check$conf.int[1])`, which is above 0.
+95% CI for p₁ − p₂: (`r f_pp(lower)`, `r f_pp(upper)`). The interval contains 0, which agrees
+with the decision in section 6: the data are consistent with no change between the two years.
 
 ## 8. Chart
 
 ```{r chart, fig.width=8, fig.height=4.5}
 dir.create("notebook/figures", showWarnings = FALSE, recursive = TRUE)
-yearly <- aggregate(super_typhoon ~ season, data = dat, FUN = function(v) c(st = sum(v), n = length(v)))
-yearly <- data.frame(season = yearly$season, st = yearly$super_typhoon[, "st"], n = yearly$super_typhoon[, "n"])
+dat$month <- factor(month.abb[as.integer(format(dat$date, "%m"))], levels = month.abb)
+monthly <- with(dat, tapply(exceeds_who, list(year, month), sum))
 
 draw_chart <- function() {
   par(mar = c(5, 4.5, 4, 1))
-  m <- rbind(yearly$st, yearly$n - yearly$st)
-  b <- barplot(m, names.arg = yearly$season, las = 2, col = c("#C0392B", "#D5D8DC"), border = NA,
-               ylab = "Storms in the PAR (tropical storm or stronger)", ylim = c(0, 25),
-               main = "Super typhoons among storms in the PAR, 2000–2024",
-               sub = "Source: NOAA IBTrACS v04r01, JMA 10-min winds. Super typhoon = peak wind in PAR ≥ 185 km/h.",
-               cex.sub = 0.75, cex.names = 0.8)
-  split <- mean(b[yearly$season %in% c(2011, 2012)])
-  abline(v = split, lty = 2)
-  text(mean(b[yearly$season <= 2011]), 24, paste0("2000–2011: ", x2, "/", n2, " = ", f_pct(p2)), cex = 0.85)
-  text(mean(b[yearly$season >= 2012]), 24, paste0("2012–2024: ", x1, "/", n1, " = ", f_pct(p1)), cex = 0.85)
-  legend("topleft", inset = c(0, 0.08), bty = "n", cex = 0.8, fill = c("#C0392B", "#D5D8DC"),
-         border = NA, legend = c("Super typhoon", "Other storms"))
+  barplot(monthly, beside = TRUE, col = c("#95A5A6", "#C0392B"), border = NA,
+          ylim = c(0, 31), ylab = "Days above 15 µg/m³", xlab = "Month",
+          main = "Metro Manila days above the WHO PM2.5 guideline, 2024 vs 2025",
+          sub = "Source: Open-Meteo Air Quality API (CAMS, ECMWF). Daily mean PM2.5 > 15 µg/m³.",
+          cex.sub = 0.75)
+  legend("topright", bty = "n", fill = c("#95A5A6", "#C0392B"), border = NA, cex = 0.85,
+         legend = c(paste0("2024: ", x1, "/", n1, " days (", f_pct(p1), ")"),
+                    paste0("2025: ", x2, "/", n2, " days (", f_pct(p2), ")")))
 }
 draw_chart()
 png("notebook/figures/T2_chart.png", width = 1600, height = 900, res = 200)
@@ -167,22 +155,20 @@ invisible(dev.off())
 ## 9. Conclusion
 
 `r decide(reject)` (z = `r f_stat(stat)`, p = `r f_p(pval)`).
-Of the storms that reached at least tropical storm strength inside the PAR, `r f_pct(p1)` became
-super typhoons in 2012–2024 (`r x1` of `r n1`), compared with `r f_pct(p2)` in 2000–2011
-(`r x2` of `r n2`), an increase of `r f_pp(p1 - p2)` (percentage points).
-Therefore, at the 5% level, the share of storms in the PAR that reach super typhoon strength is
-significantly higher in the recent period, while the total number of storms per year did not rise.
-The evidence is moderate rather than overwhelming: the two-sided 95% CI for the increase
-(`r f_pp(lower)` to `r f_pp(upper)`) just includes zero, and a two-tailed test would give
-p = `r f_p(pval_two)`, which would not be significant at α = 0.05.
+Daily mean PM2.5 in Metro Manila was above the WHO guideline on `r f_pct(p1)` of days in 2024
+(`r x1` of `r n1`) and `r f_pct(p2)` of days in 2025 (`r x2` of `r n2`). The difference of
+`r f_pp(p2 - p1)` is not statistically significant, and the 95% confidence interval for
+p₁ − p₂ (`r f_pp(lower)` to `r f_pp(upper)`) includes zero. Therefore, there is no evidence
+that the share of high-PM2.5 days changed between 2024 and 2025. Together with Test 1, this
+means Metro Manila's air stays above the WHO guideline on roughly one day in three, year after
+year, with no sign of improvement.
 
 ## 10. Recommendation
 
-Since a larger share of the storms that reach the country are now super typhoons, PAGASA and the
-NDRRMC should plan around super typhoons as a regular event, not a rare one, and keep improving
-impact-based warnings for storm surge and extreme wind. DPWH and DHSUD should review the wind
-design requirements in the National Structural Code of the Philippines and enforce them for
-schools, hospitals and evacuation centers, so these buildings can withstand winds above 185 km/h.
-LGUs in the eastern seaboard (Eastern Visayas, Bicol, Caraga) should update evacuation plans and
-storm-surge maps on that basis. PAGASA should repeat this analysis every few years, since a
-longer record will show whether the increase holds.
+Since the share of unhealthy-air days did not fall from 2024 to 2025, current measures are not
+yet reducing PM2.5 exposure in Metro Manila. DENR-EMB, together with the MMDA and Metro Manila
+LGUs, should set a yearly target for cutting the number of days above the guideline and report
+progress against it, using this same day-count measure. DOTr and LTO should speed up the
+replacement of old diesel public utility vehicles and enforce emission testing, since vehicles
+are the main source of PM2.5 in the metro. This comparison should be repeated each year so the
+public can see whether air quality is actually improving.

@@ -9,12 +9,12 @@ interval are the heaviest). Datasets per test are in `DATA_SUGGESTIONS.md` (main
 
 ---
 
-## Member A — Air, storms and sea
+## Member A — Air and sea
 
 | # | Test | Topic (main pick) |
 |---|---|---|
-| 1 | One proportion (z) | Air: share of 2024 Metro Manila days with PM2.5 above the WHO guideline |
-| 2 | Two proportions (z) | Typhoons: share of PAR cyclones reaching super typhoon strength, 2000–2011 vs 2012–2024 |
+| 1 | One proportion (z) | Air: share of 2023–2025 Metro Manila days with PM2.5 above the WHO guideline, vs the 1% allowed |
+| 2 | Two proportions (z) | Air (same data as T1): share of days above the guideline, 2024 vs 2025 |
 | 3 | One-sample t | Sea level: Manila's yearly sea-level rise vs the ~3.3 mm/yr global average |
 
 **Report-wide job:** Introduction, background & RRL

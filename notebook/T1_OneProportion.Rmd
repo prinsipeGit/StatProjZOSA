@@ -1,9 +1,12 @@
 ---
 title: "Test 1: One-Proportion z-Test"
-subtitle: "Does Metro Manila exceed the WHO 24-hour PM2.5 guideline on more than 1% of days?"
 author: "Prince Rivera"
 date: "`r format(Sys.Date(), '%B %d, %Y')`"
-output: html_notebook
+output:
+  html_document:
+    df_print: paged
+subtitle: "Does Metro Manila exceed the WHO 24-hour PM2.5 guideline on more than 1%
+  of days?"
 ---
 
 ```{r setup, include=FALSE}
@@ -33,17 +36,19 @@ greater than the 1% the WHO guideline allows?
 
 ## 2. Data
 
-**Source:** `data/clean/T1_manila_pm25_daily_2023_2024.csv`, made by `scripts/prep_T1_pm25.R` from
+**Source:** `data/clean/T1_T2_manila_pm25_daily_2023_2025.csv`, made by `scripts/prep_T1_T2_pm25.R` from
 the Open-Meteo Air Quality API (CAMS global atmospheric composition model, ECMWF), grid point
 nearest Manila City Hall (14.60° N, 120.98° E). Hourly values are averaged into daily means.
-**Filter:** complete days only (24 hourly values), 1 January 2023 – 31 December 2024.
+The same file is used in Test 2, which compares 2024 with 2025.
+**Filter:** complete days only (24 hourly values), 1 January 2023 – 31 December 2025
+(every full year available; the CAMS series on Open-Meteo starts in August 2022).
 
 ```{r data}
-raw <- read.csv("data/clean/T1_manila_pm25_daily_2023_2024.csv")
+raw <- read.csv("data/clean/T1_T2_manila_pm25_daily_2023_2025.csv")
 raw$date <- as.Date(raw$date)
 
 # Apply the filter here (never edit the CSV by hand)
-dat <- subset(raw, hours == 24 & date >= as.Date("2023-01-01") & date <= as.Date("2024-12-31"))
+dat <- subset(raw, hours == 24 & date >= as.Date("2023-01-01") & date <= as.Date("2025-12-31"))
 
 # Descriptive summary
 n     <- nrow(dat)                 # days observed
@@ -52,6 +57,7 @@ p_hat <- x / n
 c(n = n, x = x, p_hat = round(p_hat, 4))
 summary(dat$pm25_mean)
 sd(dat$pm25_mean)
+table(year = dat$year, above_15 = dat$exceeds_who)
 ```
 
 | n (days) | x (days > 15 µg/m³) | p̂ | Mean PM2.5 | SD | Min | Max |
@@ -77,7 +83,7 @@ n * p0 >= 5 & n * (1 - p0) >= 5
 ```
 
 - **Success/failure condition:** n·p₀ = `r f_num(n * p0)` ≥ 5 and n·(1 − p₀) = `r f_num(n * (1 - p0))` ≥ 5 → **OK**, so the normal approximation can be used.
-  (This is why two years of data are used: with only 2024, n·p₀ = 3.66 < 5.)
+  (This is why all three years are pooled: a single year gives n·p₀ ≈ 3.65 < 5.)
 - **Independence:** days next to each other tend to have similar air (weather systems last a few days), so
   the days are not fully independent. This is noted as a limitation; the result is far from the cut-off,
   so it does not change the decision.
@@ -136,7 +142,7 @@ draw_chart <- function() {
   col <- ifelse(dat$exceeds_who == 1, "#C0392B", "#7F8C8D")
   plot(dat$date, dat$pm25_mean, type = "h", col = col, lwd = 1, ylim = c(0, 100),
        xlab = "Date", ylab = "Daily mean PM2.5 (µg/m³)",
-       main = "Metro Manila daily PM2.5, 2023–2024",
+       main = "Metro Manila daily PM2.5, 2023–2025",
        sub  = "Source: Open-Meteo Air Quality API (CAMS, ECMWF). Red = above WHO 24-h guideline.",
        cex.sub = 0.75)
   abline(h = 15, lty = 2, lwd = 2)
@@ -155,7 +161,7 @@ invisible(dev.off())
 ## 9. Conclusion
 
 Reject H0 (z = `r f_stat(stat)`, p `r ifelse(pval < 0.0001, "", "= ")``r f_p(pval)`).
-Over 2023–2024, daily mean PM2.5 in Metro Manila was above the WHO 24-hour guideline of 15 µg/m³
+Over 2023–2025, daily mean PM2.5 in Metro Manila was above the WHO 24-hour guideline of 15 µg/m³
 on `r x` of `r n` days (`r f_pct(p_hat)`), with a 95% confidence interval of `r f_pct(lower)` to
 `r f_pct(upper)`. That interval lies far above the 1% the guideline allows. Therefore, Metro Manila
 exceeds the WHO 24-hour PM2.5 guideline on significantly more days than the guideline permits,
